@@ -1,0 +1,38 @@
+MARC21 Export backend - server install package
+================================================
+
+This folder runs the Java backend (port 8080) that powers:
+  - the export page   http://192.168.100.150/integration/index.html
+  - the dashboard     http://192.168.100.150/integration/dashboard.html
+
+It bundles its OWN Java 17 (the server's system Java is 8 and cannot run it),
+so nothing about SirsiDynix's Java is touched.
+
+CONTENTS
+  app.jar                      the Spring Boot backend
+  jre\                         bundled Java 17 runtime
+  marc-export-service.exe      WinSW Windows-service wrapper
+  marc-export-service.xml      service config (DB creds, port, logs)
+  INSTALL-SERVICE.bat          one-click install (run as Administrator)
+  logs\                        service logs (created on first run)
+  exports\                     finished export files (created on first run)
+
+INSTALL (one time)
+  1. Open Command Prompt AS ADMINISTRATOR.
+  2. cd into this folder.
+  3. Run:  INSTALL-SERVICE.bat
+     (or manually:  marc-export-service.exe install  then  ... start )
+  4. Verify:  curl http://127.0.0.1:8080/api/dashboard/summary
+     -> should return JSON with totalRecords.
+
+MANAGE
+  marc-export-service.exe start | stop | restart | status | uninstall
+  Or use services.msc -> "MARC21 Catalog Export API".
+
+CHANGE DB PASSWORD
+  Edit DB_PASS in marc-export-service.xml, then:
+     marc-export-service.exe restart
+
+REQUIRES (already done separately)
+  - Apache proxy: /api/* -> 127.0.0.1:8080  (conf\extra\httpd-marc-proxy.conf)
+    and Apache restarted so it loads mod_proxy.

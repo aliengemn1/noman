@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تصدير الفهرس · مارك21</title>
+  <script src="./vue.global.prod.js"></script>
+  <style>
+    :root { --accent:#0b6e4f; --accent-dark:#085138; --err:#c0392b; --muted:#666; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      direction: rtl; font-family: "Segoe UI","Tahoma",-apple-system,Arial,sans-serif;
+      background: #f4f6f8; color: #1d2733;
+    }
+    .card {
+      background: #fff; border-radius: 12px; padding: 2rem 2.25rem; width: min(440px, 92vw);
+      box-shadow: 0 6px 24px rgba(0,0,0,.08); border: 1px solid #e6e9ed;
+    }
+    h1 { font-size: 1.2rem; margin: 0 0 .25rem; }
+    .sub { color: var(--muted); font-size: .85rem; margin: 0 0 1.25rem; }
+    button {
+      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+      padding: .7rem 1.1rem; font-size: .95rem; font-weight: 600; cursor: pointer; width: 100%;
+      transition: background .15s; font-family: inherit;
+    }
+    button:hover:not(:disabled) { background: var(--accent-dark); }
+    button:disabled { opacity: .6; cursor: default; }
+    .row-count { font-variant-numeric: tabular-nums; }
+    .status { margin-top: 1rem; font-size: .9rem; }
+    .muted { color: var(--muted); }
+    .error { color: var(--err); }
+    .download-link {
+      display: inline-block; margin-top: 1rem; font-weight: 600; color: var(--accent);
+      text-decoration: none; border: 1px solid var(--accent); border-radius: 8px;
+      padding: .6rem 1rem; width: 100%; text-align: center;
+    }
+    .download-link:hover { background: #eef7f3; }
+    .field-label { display:block; font-size:.82rem; color:var(--muted); margin:0 0 .3rem; }
+    .field-select { width:100%; padding:.55rem .6rem; margin-bottom:.9rem; border:1px solid #d7dde3;
+      border-radius:8px; background:#fff; font-size:.9rem; font-family: inherit; }
+    .dash-link { display:block; margin-top:1.25rem; text-align:center; font-size:.85rem; color:var(--accent); text-decoration:none; }
+    .dash-link:hover { text-decoration:underline; }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid #cdd6dd;
+      border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite;
+      vertical-align: -2px; margin-left: .4rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const { createApp, ref, computed, onUnmounted } = Vue;
+
+    let API_BASE = '/api';
+    async function resolveApiBase() {
+      try {
+        const r = await fetch('/api/dashboard/summary', { method: 'GET' });
+        if (r.ok) { API_BASE = '/api'; return; }
+      } catch (e) { /* الوسيط غير متاح */ }
+      API_BASE = `http://${location.hostname}:8090/api`;
+    }
+
+    createApp({
+      setup() {
+        const API = () => `${API_BASE}/export`;
+
+        const jobId = ref(null);
+        const status = ref(null);
+        const rowsWritten = ref(0);
+        const error = ref(null);
+        const delimiter = ref('comma');   // comma | pipe | tab
+        const format = ref('xlsx');       // xlsx | csv
+        let pollTimer = null;
+
+        const busy = computed(() => status.value === 'PENDING' || status.value === 'RUNNING');
+        const downloadUrl = computed(() => jobId.value ? `${API()}/${jobId.value}/file` : '#');
+        const rowsLabel = computed(() => rowsWritten.value.toLocaleString('ar-EG'));
+        const isCsv = computed(() => format.value === 'csv');
+
+        async function startExport() {
+          resetState();
+          status.value = 'PENDING';
+          try {
+            await resolveApiBase();
+            const url = `${API()}?format=${format.value}&delimiter=${delimiter.value}`;
+            const res = await fetch(url, { method: 'POST' });
+            if (!res.ok) throw new Error(`فشل البدء (HTTP ${res.status})`);
+            const data = await res.json();
+            jobId.value = data.jobId;
+            status.value = 'RUNNING';
+            pollTimer = setInterval(poll, 2000);
+          } catch (e) {
+            status.value = 'FAILED';
+            error.value = e.message;
+          }
+        }
+
+        async function poll() {
+          if (!jobId.value) return;
+          try {
+            const res = await fetch(`${API()}/${jobId.value}/status`);
+            if (!res.ok) throw new Error(`فشل الاستعلام (HTTP ${res.status})`);
+            const data = await res.json();
+            status.value = data.status;
+            rowsWritten.value = data.rowsWritten ?? 0;
+            if (data.status === 'DONE' || data.status === 'FAILED') {
+              stopPolling();
+              if (data.status === 'FAILED') error.value = 'فشل التصدير. يرجى مراجعة المسؤول.';
+            }
+          } catch (e) {
+            stopPolling();
+            status.value = 'FAILED';
+            error.value = e.message;
+          }
+        }
+
+        function stopPolling() {
+          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        }
+        function resetState() {
+          stopPolling();
+          jobId.value = null;
+          rowsWritten.value = 0;
+          error.value = null;
+        }
+        onUnmounted(stopPolling);
+
+        return { status, rowsWritten, rowsLabel, error, busy, downloadUrl, startExport, delimiter, format, isCsv };
+      },
+      template: `
+        <div class="card">
+          <h1>تصدير الفهرس</h1>
+          <p class="sub">تصدير فهرس مارك21 الببليوغرافي الكامل إلى ملف يفتح في إكسل.</p>
+
+          <p class="field-label">سيتم التصدير بصيغة إكسل ( ‎.xlsx )</p>
+
+          <button :disabled="busy" @click="startExport">
+            <span v-if="busy" class="spinner"></span>
+            {{ busy ? 'جارٍ التحضير…' : 'تصدير الفهرس إلى إكسل' }}
+          </button>
+
+          <div class="status">
+            <p v-if="status === 'RUNNING'" class="muted">
+              يجري تحضير الملف على الخادم…
+              <span class="row-count">{{ rowsLabel }}</span> تسجيلة حتى الآن.
+            </p>
+            <p v-if="status === 'FAILED'" class="error">{{ error }}</p>
+          </div>
+
+          <a v-if="status === 'DONE'" :href="downloadUrl" class="download-link" download>
+            ⬇ تنزيل الملف ({{ rowsLabel }} تسجيلة)
+          </a>
+
+          <a href="./dashboard.html" class="dash-link">📊 فتح لوحة الفهرسة ←</a>
+        </div>
+      `
+    }).mount('#app');
+  </script>
+</body>
+</html>

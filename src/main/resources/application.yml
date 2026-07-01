@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------------------
+# Credentials are NOT hardcoded. They come from environment variables:
+#   DB_HOST  (e.g. 192.168.100.150)
+#   DB_PORT  (default 1521)
+#   DB_SID   (Oracle 11g SID -- this site = unic)   -- or DB_SERVICE for a service name
+#   DB_USER  (e.g. sirsi)
+#   DB_PASS  (the secret -- never commit this)
+#
+# To change the password: update the DB_PASS env var (or your secrets manager
+# / systemd EnvironmentFile / .env that is NOT in version control) and restart
+# the service. Nothing in source code needs to change.
+# ---------------------------------------------------------------------------
+spring:
+  datasource:
+    # Oracle 11g SID-style URL (thin driver). Colon before SID = SID syntax.
+    # For a service name instead, use: jdbc:oracle:thin:@//${DB_HOST}:${DB_PORT}/${DB_SERVICE}
+    url: jdbc:oracle:thin:@${DB_HOST}:${DB_PORT:1521}:${DB_SID:unic}
+    username: ${DB_USER}
+    password: ${DB_PASS}
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 30000
+
+export:
+  # Where finished CSV files are written on the SERVER.
+  output-dir: ${EXPORT_DIR:/var/lib/marc-export}
+  # Rows pulled from Oracle per round trip (array fetch / cursor chunk).
+  fetch-size: 5000
+  # Delete finished CSVs older than this many hours (housekeeping).
+  retention-hours: 24
+  # How often the cleanup sweep runs, in milliseconds (default hourly).
+  cleanup-interval-ms: 3600000
+
+server:
+  port: ${SERVER_PORT:8080}
+  # No request timeout cap from our side; the export is async anyway so the
+  # HTTP request that starts it returns immediately.
+
+# Always write a log file next to the app (works even when launched with
+# javaw.exe, which discards console output). LOG_DIR defaults to ./logs.
+logging:
+  file:
+    name: ${LOG_DIR:logs}/marc-export.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7

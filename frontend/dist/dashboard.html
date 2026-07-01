@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة الفهرسة · مارك21</title>
+  <script src="./vue.global.prod.js"></script>
+  <style>
+    :root { --accent:#0b6e4f; --accent2:#1f6feb; --muted:#6b7785; --bg:#f4f6f8; --card:#fff; --line:#e6e9ed; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:#1d2733; direction:rtl;
+      font-family:"Segoe UI","Tahoma",-apple-system,Arial,sans-serif; }
+    header { background:var(--accent); color:#fff; padding:1rem 1.5rem; }
+    header h1 { margin:0; font-size:1.2rem; }
+    header a { color:#cdeee0; font-size:.85rem; text-decoration:none; }
+    .wrap { max-width:1080px; margin:1.5rem auto; padding:0 1rem; display:grid; gap:1.25rem; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.25rem;
+      box-shadow:0 4px 16px rgba(0,0,0,.05); }
+    .kpi .num { font-size:1.9rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .kpi .lbl { color:var(--muted); font-size:.85rem; margin-top:.15rem; }
+    .panel h2 { font-size:1.05rem; margin:0 0 .9rem; }
+    .controls { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem; }
+    select, .seg button { font-size:.85rem; font-family:inherit; }
+    select { padding:.4rem .6rem; border:1px solid var(--line); border-radius:8px; background:#fff; }
+    .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+    .seg button { background:#fff; border:0; padding:.4rem .9rem; cursor:pointer; }
+    .seg button.active { background:var(--accent); color:#fff; }
+    .bar-row { display:grid; grid-template-columns:150px 1fr 80px; align-items:center; gap:.6rem; margin:.3rem 0; }
+    .bar-row .lbl { font-size:.82rem; color:#33404d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    /* bars grow from the right in RTL */
+    .bar-track { background:#eef1f4; border-radius:6px; height:18px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:6px; background:linear-gradient(270deg,var(--accent2),#4f9bff); }
+    .bar-row .val { text-align:left; font-variant-numeric:tabular-nums; font-size:.82rem; color:#33404d; }
+    .muted { color:var(--muted); font-size:.85rem; }
+    .dewey .bar-fill { background:linear-gradient(270deg,var(--accent),#2fae84); }
+    .api-error { background:#fdecea; border:1px solid #f5c6cb; color:#a1232b; padding:.8rem 1rem;
+      border-radius:10px; font-size:.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 لوحة الفهرسة</h1>
+    <a href="./index.html">التصدير ←</a>
+  </header>
+
+  <div id="app" class="wrap"></div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+
+    // نفضّل وسيط أباتشي (api/)، وإن لم يكن مهيأ نتصل بالخادم مباشرة على المنفذ 8090.
+    let API_BASE = '/api';
+    async function resolveApiBase() {
+      try {
+        const r = await fetch('/api/dashboard/summary');
+        if (r.ok) { API_BASE = '/api'; return; }
+      } catch (e) { /* الوسيط غير متاح */ }
+      API_BASE = `http://${location.hostname}:8090/api`;
+    }
+    const API = () => `${API_BASE}/dashboard`;
+
+    createApp({
+      setup() {
+        const summary = ref({ totalRecords: 0, totalCatalogers: 0, thisMonth: 0 });
+        const months = ref([]);
+        const granularity = ref('month');
+        const month = ref('');
+        const series = ref([]);
+        const dewey = ref([]);
+        const loading = ref(false);
+        const apiError = ref(null);
+
+        const maxSeries = computed(() => Math.max(1, ...series.value.map(d => d.count)));
+        const maxDewey = computed(() => Math.max(1, ...dewey.value.map(d => d.count)));
+        const fmt = n => (n ?? 0).toLocaleString('ar-EG');
+
+        async function getJson(url) {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }
+
+        async function loadStatic() {
+          try {
+            summary.value = await getJson(`${API()}/summary`);
+            months.value = await getJson(`${API()}/months`);
+            dewey.value = await getJson(`${API()}/dewey`);
+            apiError.value = null;
+          } catch (e) {
+            apiError.value = 'تعذّر الوصول إلى الخدمة. قد تكون غير مُشغّلة. (جرّبنا ' + API_BASE + ')';
+          }
+        }
+
+        async function loadSeries() {
+          loading.value = true;
+          try {
+            const q = new URLSearchParams({ granularity: granularity.value });
+            if (month.value) q.set('month', month.value);
+            series.value = await getJson(`${API()}/over-time?${q}`);
+          } catch (e) {
+            series.value = [];
+          } finally {
+            loading.value = false;
+          }
+        }
+
+        function setGran(g) { granularity.value = g; }
+
+        watch([granularity, month], loadSeries);
+        onMounted(async () => { await resolveApiBase(); await loadStatic(); await loadSeries(); });
+
+        return { summary, months, granularity, month, series, dewey, apiError,
+                 maxSeries, maxDewey, loading, fmt, setGran };
+      },
+      template: `
+        <div v-if="apiError" class="api-error">⚠ {{ apiError }}</div>
+
+        <div class="cards">
+          <div class="card kpi"><div class="num">{{ fmt(summary.totalRecords) }}</div><div class="lbl">إجمالي التسجيلات</div></div>
+          <div class="card kpi"><div class="num">{{ fmt(summary.thisMonth) }}</div><div class="lbl">المُفهرَس هذا الشهر</div></div>
+          <div class="card kpi"><div class="num">{{ fmt(summary.totalCatalogers) }}</div><div class="lbl">عدد المفهرسين</div></div>
+        </div>
+
+        <div class="card panel">
+          <h2>التسجيلات المُفهرَسة عبر الزمن</h2>
+          <div class="controls">
+            <div class="seg">
+              <button :class="{active: granularity==='day'}"   @click="setGran('day')">يومي</button>
+              <button :class="{active: granularity==='week'}"  @click="setGran('week')">أسبوعي</button>
+              <button :class="{active: granularity==='month'}" @click="setGran('month')">شهري</button>
+            </div>
+            <select v-model="month">
+              <option value="">كل الأشهر</option>
+              <option v-for="m in months" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <span v-if="loading" class="muted">جارٍ التحميل…</span>
+          </div>
+          <div v-if="series.length">
+            <div v-for="d in series" :key="d.label" class="bar-row">
+              <span class="lbl">{{ d.label }}</span>
+              <span class="bar-track"><span class="bar-fill" :style="{width: (d.count/maxSeries*100)+'%'}"></span></span>
+              <span class="val">{{ fmt(d.count) }}</span>
+            </div>
+          </div>
+          <p v-else class="muted">لا توجد بيانات لهذا الاختيار.</p>
+        </div>
+
+        <div class="card panel dewey">
+          <h2>التسجيلات حسب تصنيف ديوي</h2>
+          <div v-for="d in dewey" :key="d.class" class="bar-row">
+            <span class="lbl" :title="d.label">{{ d.label }}</span>
+            <span class="bar-track"><span class="bar-fill" :style="{width: (d.count/maxDewey*100)+'%'}"></span></span>
+            <span class="val">{{ fmt(d.count) }}</span>
+          </div>
+        </div>
+      `
+    }).mount('#app');
+  </script>
+</body>
+</html>

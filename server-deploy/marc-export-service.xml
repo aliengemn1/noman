@@ -1,0 +1,38 @@
+<service>
+  <!-- WinSW service definition. The .exe and this .xml must share the same
+       base name (marc-export-service). Install with:  marc-export-service.exe install -->
+  <id>marc-export</id>
+  <name>MARC21 Catalog Export API</name>
+  <description>Spring Boot backend that streams MARC21 catalog exports and serves the cataloging dashboard (port 8080).</description>
+
+  <!-- Use the bundled Java 17 (server's own Java is 8 and cannot run this). -->
+  <executable>%BASE%\jre\bin\java.exe</executable>
+  <arguments>-Xmx512m -jar "%BASE%\app.jar"</arguments>
+
+  <!-- Working dir = the install folder. -->
+  <workingdirectory>%BASE%</workingdirectory>
+
+  <!-- DB credentials + settings. Edit the password here and restart the
+       service to rotate it. (For tighter secrecy, move these to a separate
+       protected env file; inline is fine for an internal box.) -->
+  <env name="DB_HOST" value="192.168.100.150" />
+  <env name="DB_PORT" value="1521" />
+  <env name="DB_SID"  value="unic" />
+  <env name="DB_USER" value="sirsi" />
+  <env name="DB_PASS" value="sirsi" />
+  <env name="EXPORT_DIR" value="%BASE%\exports" />
+  <env name="SERVER_PORT" value="8080" />
+
+  <!-- Restart on failure. -->
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- Rotating logs in the install folder under \logs. -->
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+
+  <startmode>Automatic</startmode>
+</service>

@@ -1,0 +1,20 @@
+# Gradle
+.gradle/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+
+# Claude
+.claude/settings.local.json
+
+# Deploy binaries / bundled JRE (kept local, not tracked)
+server-deploy/jre/
+server-deploy/*.zip
+server-deploy/*.jar
+server-deploy/*.exe

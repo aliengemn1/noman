@@ -15,11 +15,11 @@
   <!-- DB credentials + settings. Edit the password here and restart the
        service to rotate it. (For tighter secrecy, move these to a separate
        protected env file; inline is fine for an internal box.) -->
-  <env name="DB_HOST" value="192.168.100.150" />
+  <env name="DB_HOST" value="127.0.0.1" />
   <env name="DB_PORT" value="1521" />
   <env name="DB_SID"  value="unic" />
   <env name="DB_USER" value="sirsi" />
-  <env name="DB_PASS" value="sirsi" />
+  <env name="DB_PASS" value="CHANGE_ME" />
   <env name="EXPORT_DIR" value="%BASE%\exports" />
   <env name="SERVER_PORT" value="8080" />
 

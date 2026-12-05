@@ -17,7 +17,7 @@ downloads.
 ## Run
 
 ```bash
-export DB_HOST=192.168.100.150
+export DB_HOST=127.0.0.1
 export DB_PORT=1521
 export DB_SID=ORCL
 export DB_USER=sirsi

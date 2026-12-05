@@ -2,8 +2,8 @@ MARC21 Export backend - server install package
 ================================================
 
 This folder runs the Java backend (port 8080) that powers:
-  - the export page   http://192.168.100.150/integration/index.html
-  - the dashboard     http://192.168.100.150/integration/dashboard.html
+  - the export page   http://<server>/integration/index.html
+  - the dashboard     http://<server>/integration/dashboard.html
 
 It bundles its OWN Java 17 (the server's system Java is 8 and cannot run it),
 so nothing about SirsiDynix's Java is touched.

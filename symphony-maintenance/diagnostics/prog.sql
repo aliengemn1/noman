@@ -1,0 +1,1 @@
+select to_char(sysdate,'HH24:MI') t, (select count(*) from catalog where heading_offset>0) cats_indexed, (select count(*) from headingved) ved, (select count(*) from heading1) h1, (select count(*) from heading2) h2, (select count(*) from heading3) h3, (select count(*) from heading4) h4 from dual

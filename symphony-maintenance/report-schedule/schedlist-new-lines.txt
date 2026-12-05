@@ -1,0 +1,10 @@
+aaay|aduusertext|$<add_delete_update_user>|d1|202612052330|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aaaz|setdelinq|$<update_user_delinq_status>|d1|202612060030|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aaba|consolidate|$<consolidate_daily_logs>|d1|202612060045|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabb|statlog|$<statistics_log>|d1|202612060115|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabc|syncpolicy|$<sync_policies>|d1|202612060130|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabd|reorgtext|$<reorganize_text_dictionary>|w6|202612110230|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabe|reorgusertext|$<reorganize_user_dictionary>|w6|202612110300|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabf|prepstand|$<prepare_standalone>|w6|202612110330|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabg|analyze|$<analyze_oracle_tables>|w6|202612110400|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|
+aabh|reorgtext|$<reorganize_text_dictionary>|m1|202701010500|0000000000|ADMIN||||||0|3||0|Library notice|ENGLISH|

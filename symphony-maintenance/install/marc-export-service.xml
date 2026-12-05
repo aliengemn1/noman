@@ -1,0 +1,21 @@
+<service>
+  <id>marc-export</id>
+  <name>MARC21 Catalog Export API</name>
+  <description>Spring Boot backend for the MARC21 catalog export and cataloging dashboard (port 8080). Proxied by Apache at /api/.</description>
+  <executable>C:\Program Files\Amazon Corretto\jdk17.0.20_10\bin\java.exe</executable>
+  <arguments>-Xmx512m -jar "%BASE%\app.jar"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <env name="DB_HOST" value="127.0.0.1" />
+  <env name="DB_PORT" value="1521" />
+  <env name="DB_SID"  value="unic" />
+  <env name="DB_USER" value="CHANGE_ME" />
+  <env name="DB_PASS" value="CHANGE_ME" />
+  <env name="EXPORT_DIR" value="%BASE%\exports" />
+  <env name="LOG_DIR" value="%BASE%\logs" />
+  <env name="SERVER_PORT" value="8080" />
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>8</keepFiles></log>
+  <startmode>Automatic</startmode>
+</service>

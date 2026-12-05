@@ -40,11 +40,11 @@ sudo install -m 600 -o marcexport -g marcexport /dev/null /etc/marc-export.env
 sudoedit /etc/marc-export.env
 ```
 ```ini
-DB_HOST=192.168.100.150
+DB_HOST=127.0.0.1
 DB_PORT=1521
 DB_SID=unic
 DB_USER=sirsi
-DB_PASS=sirsi
+DB_PASS=CHANGE_ME
 EXPORT_DIR=/var/lib/marc-export
 SERVER_PORT=8080
 ```

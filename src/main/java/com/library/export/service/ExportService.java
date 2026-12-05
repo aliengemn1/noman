@@ -167,6 +167,8 @@ public class ExportService {
                     job.getId(), job.getRowsWritten(), format, delimiter, target);
 
         } catch (Exception e) {
+            // Don't leave a half-written file behind for a failed job.
+            try { Files.deleteIfExists(target); } catch (Exception ignore) { }
             job.setError(e.getMessage());
             job.setStatus(ExportJob.Status.FAILED);
             log.error("Export {} failed", job.getId(), e);
@@ -271,6 +273,10 @@ public class ExportService {
     // Precompiled once (cleanMarc runs ~millions of times -- never compile per call).
     private static final java.util.regex.Pattern SUBFIELD_MARKER =
             java.util.regex.Pattern.compile("\\|[a-z0-9]");
+    // Symphony control sequences that are not subfields: authority links ("|=^A154114")
+    // and the "|?UNAUTHORIZED" flag. Removed entirely, not turned into a space.
+    private static final java.util.regex.Pattern CONTROL_MARKER =
+            java.util.regex.Pattern.compile("\\|[=?]\\S*");
     private static final java.util.regex.Pattern MULTI_SPACE =
             java.util.regex.Pattern.compile("\\s+");
 
@@ -282,8 +288,12 @@ public class ExportService {
      */
     private static String cleanMarc(String value) {
         if (value == null || value.indexOf('|') < 0) return value;
-        String s = SUBFIELD_MARKER.matcher(value).replaceAll(" ");
-        return MULTI_SPACE.matcher(s).replaceAll(" ").trim();
+        String s = CONTROL_MARKER.matcher(value).replaceAll("");
+        s = SUBFIELD_MARKER.matcher(s).replaceAll(" ");
+        s = MULTI_SPACE.matcher(s).replaceAll(" ").trim();
+        // A stray leading pipe (e.g. "|ايام لبنانيه") is not a subfield marker.
+        while (s.startsWith("|")) s = s.substring(1).trim();
+        return s;
     }
 
     /**

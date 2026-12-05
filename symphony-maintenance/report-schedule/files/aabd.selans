@@ -1,0 +1,17 @@
+REORGTEXT REPORT		Basic Information
+
+This report is set up to produce:
+  $(14765)
+
+The finished report will be titled as follows:
+  * Title : $(14764)
+  * Footer : 
+
+-----------------------------------------------------------------------------
+
+REORGTEXT REPORT		Reorg Selection Criteria
+
+  * Reorgtext Selection : INDEX 
+
+-----------------------------------------------------------------------------
+

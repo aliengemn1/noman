@@ -41,7 +41,10 @@ public class FileCleanupJob {
         int deleted = 0;
         try (Stream<Path> files = Files.list(outputDir)) {
             for (Path p : (Iterable<Path>) files::iterator) {
-                if (!p.getFileName().toString().endsWith(".csv")) continue;
+                // Only our own export files (csv / txt / tsv / xlsx), never anything else in the dir.
+                String n = p.getFileName().toString();
+                if (!n.startsWith("catalog_export_")
+                        || !(n.endsWith(".csv") || n.endsWith(".txt") || n.endsWith(".tsv") || n.endsWith(".xlsx"))) continue;
                 try {
                     Instant modified = Files.getLastModifiedTime(p).toInstant();
                     if (modified.isBefore(cutoff)) {
